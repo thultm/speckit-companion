@@ -1,0 +1,48 @@
+.hub-top { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--bg-secondary); }
+.hub-title { color: var(--text-primary); }
+.hub-root { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 12px; }
+.hub-main { flex: 1; min-height: 0; display: flex; }
+.hub-projects { flex: none; width: 280px; overflow: auto; border-right: 1px solid var(--border); padding: 8px; }
+.hub-note { margin: 4px 8px 8px; color: var(--error); font-size: 12px; }
+.hub-list { list-style: none; margin: 0; padding: 0; }
+.hub-list li + li { margin-top: 2px; }
+.hub-item { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none; text-align: left; cursor: pointer; }
+.hub-item:hover { background: var(--bg-elevated); }
+.hub-item[aria-current="true"] { border-color: var(--border-hover); background: var(--bg-elevated); }
+.hub-item.is-worktree { padding-left: 24px; }
+.hub-dot { grid-row: span 2; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+.hub-item[data-open="true"] .hub-dot { background: var(--text-muted); }
+.hub-item[data-running="true"] .hub-dot { background: var(--success); }
+.hub-item-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-body); }
+.hub-item-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 12px; }
+.hub-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hub-empty { margin: auto; padding: 24px; color: var(--text-muted); text-align: center; }
+.hub-project { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hub-project-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; border-bottom: 1px solid var(--border); }
+.hub-project-name { margin: 0; font-size: 15px; color: var(--text-primary); }
+.hub-project-meta { flex: 1; min-width: 0; color: var(--text-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-tabs { display: flex; gap: 4px; }
+.hub-tabs [aria-selected="true"] { border-color: var(--accent); color: var(--text-primary); }
+.hub-worktree { display: flex; gap: 6px; }
+.hub-worktree input, .hub-request textarea { min-width: 0; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-inset); color: var(--text-body); font: inherit; }
+.hub-board { flex: 1; min-height: 0; width: 100%; border: 0; background: var(--bg-primary); }
+.hub-changes { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px 1fr; grid-template-rows: 1fr auto; }
+.hub-change-list { grid-row: 1; overflow: auto; border-right: 1px solid var(--border); padding: 8px; }
+.hub-change-list ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.hub-request { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.hub-request label { color: var(--text-muted); font-size: 12px; }
+.hub-change { grid-row: 1; min-width: 0; overflow: auto; display: flex; flex-direction: column; }
+.hub-change-head { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--bg-primary); }
+.hub-doc-tabs, .hub-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.hub-doc-tabs [aria-selected="true"] { border-color: var(--accent); color: var(--text-primary); }
+.hub-doc { padding: 0 8px 24px; }
+.hub-doc:empty::before { content: "Pick a change on the left."; display: block; padding: 24px; color: var(--text-muted); }
+.hub-log { grid-column: 1 / -1; grid-row: 2; }
+@media (max-width: 720px) {
+    .hub-main { flex-direction: column; }
+    .hub-projects { width: auto; max-height: 35vh; border-right: 0; border-bottom: 1px solid var(--border); }
+    .hub-changes { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+    .hub-change-list { grid-row: 1; border-right: 0; border-bottom: 1px solid var(--border); }
+    .hub-change { grid-row: 2; }
+    .hub-log { grid-row: 3; }
+}

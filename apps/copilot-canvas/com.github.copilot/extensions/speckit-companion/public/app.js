@@ -31,8 +31,13 @@ const SECONDARY = [
     ['status', 'Status', 'Ask for the resolved position and the next action'],
     ['resume', 'Resume', 'Pick the run back up where it stopped'],
     ['doctor', 'Doctor', 'Check the run health: unfinished steps, drift, missing files'],
-    ['ask', 'Ask Copilot', 'Ask where this spec stands (read only)'],
+    ['ask', null, 'Ask where this spec stands (read only)'],
 ];
+
+/** Who runs the board's prompts: the Copilot chat, or a local CLI the host names. */
+const agentName = () => state.snapshot?.agent?.name ?? 'Copilot';
+const viaChat = () => (state.snapshot?.agent?.kind ?? 'chat') === 'chat';
+const destination = () => (viaChat() ? 'the chat' : agentName());
 
 const state = {
     snapshot: null,
@@ -61,6 +66,15 @@ const els = {
     health: $('project-health'),
     repositoryFollow: $('repository-follow'),
     constitution: $('constitution-card'),
+    coordinatedBox: $('coordinated-box'),
+    runLog: $('run-log'),
+    runLogBody: $('run-log-body'),
+    runLogStatus: $('run-log-status'),
+    runLogStop: $('run-log-stop'),
+    runLogClear: $('run-log-clear'),
+    runLogToggle: $('run-log-toggle'),
+    runLogReply: $('run-log-reply'),
+    runLogReplyText: $('run-log-reply-text'),
     coordinatedSession: $('coordinated-session'),
     coordinatedHint: $('coordinated-session-hint'),
     childrenBox: $('repository-children'),
@@ -187,7 +201,7 @@ function promptActions(prompt, file) {
 async function reportSend({ prompt, sent, instructionsFile: file = null }, what = 'your question') {
     if (sent) {
         const command = prompt.split(/\s/, 1)[0];
-        showToast({ message: command.startsWith('/') ? ['Sent ', el('code', {}, command), ' to the chat'] : `Sent ${what} to the chat`, prompt, file });
+        showToast({ message: command.startsWith('/') ? ['Sent ', el('code', {}, command), ` to ${destination()}`] : `Sent ${what} to ${destination()}`, prompt, file });
         return;
     }
     const copied = await copyText(prompt);
@@ -261,7 +275,7 @@ function buildInstallHint(command) {
         open ? el('div', { class: 'install-hint__how' },
             el('code', {}, command),
             copyButton(command),
-            el('button', { class: 'btn btn-chip', type: 'button', onclick: (e) => askInstall(e.currentTarget) }, 'Ask Copilot to install it')) : null);
+            el('button', { class: 'btn btn-chip', type: 'button', onclick: (e) => askInstall(e.currentTarget) }, `Ask ${agentName()} to install it`)) : null);
 }
 
 els.toast.addEventListener('pointerenter', () => clearTimeout(toast.timer));
@@ -326,6 +340,39 @@ function renderChildren() {
         }, child.name || child.sessionId))));
 }
 
+const RUN_LOG_LIMIT = 256 * 1024;
+const runLog = { running: null, loaded: false };
+
+function appendRunLog(chunk) {
+    const body = els.runLogBody;
+    const atEnd = body.scrollHeight - body.scrollTop - body.clientHeight < 24;
+    body.textContent = (body.textContent + chunk).slice(-RUN_LOG_LIMIT);
+    if (atEnd) body.scrollTop = body.scrollHeight;
+}
+
+function renderRunLog() {
+    const cli = !viaChat();
+    els.runLog.hidden = !cli;
+    if (!cli) return;
+    if (!runLog.loaded) {
+        runLog.loaded = true;
+        api('/api/output').then(({ output, running }) => {
+            els.runLogBody.textContent = output;
+            els.runLogBody.scrollTop = els.runLogBody.scrollHeight;
+            setRunning(running);
+        }).catch(() => { runLog.loaded = false; });
+    }
+    els.runLogStatus.textContent = runLog.running ? `${agentName()} is running ${runLog.running}` : `${agentName()} is idle`;
+    els.runLog.dataset.running = runLog.running ? 'true' : 'false';
+    els.runLogStop.hidden = !(runLog.running && state.snapshot.agent?.canStop);
+    els.runLogReply.hidden = !(state.snapshot.agent?.canReply && !runLog.running && els.runLogBody.textContent.trim());
+}
+
+function setRunning(running) {
+    runLog.running = running ?? null;
+    renderRunLog();
+}
+
 function renderCoordinatedSessions() {
     const sessions = state.snapshot.coordinatedSessions ?? [];
     const bound = state.snapshot.boundSession;
@@ -355,7 +402,7 @@ function renderConstitution() {
         needsRun ? el('button', {
             class: 'btn btn-quiet',
             type: 'button',
-            title: 'Sends the stock constitution command to the chat',
+            title: `Sends the stock constitution command to ${destination()}`,
             onclick: async (e) => {
                 const button = e.currentTarget;
                 button.disabled = true;
@@ -407,8 +454,10 @@ function renderBoard() {
     if (document.activeElement !== els.repositoryRoot) els.repositoryRoot.value = state.snapshot.root;
     els.repositoryWarning.hidden = !state.snapshot.missingSpecDirectories;
     els.repositoryFollow.hidden = !['selected', 'bound'].includes(state.snapshot.rootSource);
-    els.repositoryFollow.textContent = state.snapshot.boundSession ? `Disconnect from ${state.snapshot.boundSession.name}` : 'Follow session';
-    els.repositoryFollow.title = state.snapshot.boundSession ? 'Stop showing the bound session and go back to this chat\'s own directory' : 'Drop the chosen directory and follow this session';
+    els.repositoryFollow.textContent = state.snapshot.boundSession ? `Disconnect from ${state.snapshot.boundSession.name}` : viaChat() ? 'Follow session' : 'Back to start folder';
+    els.repositoryFollow.title = state.snapshot.boundSession ? 'Stop showing the bound session and go back to this chat\'s own directory' : viaChat() ? 'Drop the chosen directory and follow this session' : 'Drop the chosen directory and go back to the folder the board started in';
+    els.coordinatedBox.hidden = !viaChat();
+    renderRunLog();
     els.repoLine.textContent += state.snapshot.boundSession ? ` · from ${state.snapshot.boundSession.name}` : '';
     els.repositoryWarning.textContent = `No spec directory found in ${state.snapshot.root}. Choose the repository containing your specs.`;
     renderConstitution();
@@ -503,7 +552,7 @@ function renderNext(spec) {
     const more = SECONDARY
         .filter(([command]) => command === 'ask' || commands.includes(command))
         .filter(([command]) => command !== next.command && !(command === 'resume' && spec.done))
-        .map(([command, label, title]) => el('button', { class: 'btn btn-chip', type: 'button', title, onclick: (e) => run(command, e.currentTarget) }, label));
+        .map(([command, label, title]) => el('button', { class: 'btn btn-chip', type: 'button', title, onclick: (e) => run(command, e.currentTarget) }, label ?? `Ask ${agentName()}`));
     const questions = spec.openQuestions ?? 0;
     if (questions > 0 && commands.includes('clarify')) {
         more.unshift(el('button', { class: 'btn btn-chip', type: 'button', title: 'Answer the spec\'s open questions', onclick: (e) => run('clarify', e.currentTarget) },
@@ -519,7 +568,7 @@ function renderNext(spec) {
             el('div', { class: 'next-copy' }, el('p', { class: 'next-title' }, next.title), el('p', { class: 'next-why' }, next.why)),
             primary),
         el('div', { class: 'next-more' }, more),
-        el('p', { class: 'command-hint' }, 'Buttons send ', el('code', {}, `${pattern} ${spec.id}`), ' to the chat.',
+        el('p', { class: 'command-hint' }, 'Buttons send ', el('code', {}, `${pattern} ${spec.id}`), ` to ${destination()}.`,
             stockNote ? el('span', { class: 'command-hint__stock' }, stockNote) : null),
         hint);
 }
@@ -753,6 +802,8 @@ function connect() {
         els.liveLabel.textContent = 'Reconnecting';
     });
     source.addEventListener('snapshot', (event) => applySnapshot(JSON.parse(event.data)));
+    source.addEventListener('output', (event) => appendRunLog(JSON.parse(event.data).chunk));
+    source.addEventListener('agent', (event) => setRunning(JSON.parse(event.data).running));
     source.addEventListener('focus', (event) => {
         const { selected } = JSON.parse(event.data);
         if (selected && selected !== state.selected) {
@@ -778,6 +829,33 @@ for (const button of document.querySelectorAll('[data-filter]')) {
 els.search.addEventListener('input', () => {
     state.query = els.search.value;
     renderBoard();
+});
+
+els.runLogClear.addEventListener('click', () => { els.runLogBody.textContent = ''; });
+els.runLogToggle.addEventListener('click', () => {
+    const open = els.runLogToggle.getAttribute('aria-expanded') !== 'true';
+    els.runLogToggle.setAttribute('aria-expanded', String(open));
+    els.runLogBody.hidden = !open;
+});
+els.runLogStop.addEventListener('click', async () => {
+    try {
+        const { stopped } = await api('/api/stop', {});
+        if (!stopped) toast('Nothing to stop.');
+    } catch (error) {
+        toast(`Could not stop the run: ${error.message}`);
+    }
+});
+els.runLogReply.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const text = els.runLogReplyText.value.trim();
+    if (!text) return;
+    try {
+        const { sent } = await api('/api/reply', { text });
+        if (sent) els.runLogReplyText.value = '';
+        else toast(`${agentName()} has no earlier run to continue yet.`);
+    } catch (error) {
+        toast(`Could not send the reply: ${error.message}`);
+    }
 });
 
 els.refresh.addEventListener('click', async () => {

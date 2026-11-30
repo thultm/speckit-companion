@@ -1,0 +1,21 @@
+{
+  "name": "speckit-companion-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SpecKit Companion in the browser: the Copilot canvas board, served locally, with steps run through an AI CLI.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node --watch-path=server --watch-path=../copilot-canvas/com.github.copilot/extensions/speckit-companion server/main.ts",
+    "start": "node server/main.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test 'tests/*.test.ts'"
+  },
+  "devDependencies": {
+    "@types/node": "^20.x",
+    "typescript": "^5.3.0"
+  }
+}

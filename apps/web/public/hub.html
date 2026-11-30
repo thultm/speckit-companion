@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SpecKit Companion hub</title>
+    <link rel="stylesheet" href="/viewer.css">
+    <link rel="stylesheet" href="/canvas.css">
+    <link rel="stylesheet" href="/hub.css">
+    <script type="module" src="/hub.js"></script>
+</head>
+<body class="sk-viewer hub">
+    <header class="hub-top">
+        <strong class="hub-title" id="hub-title">Projects</strong>
+        <span class="hub-root" id="hub-root"></span>
+        <button class="btn btn-quiet" id="hub-rescan" type="button">Rescan</button>
+    </header>
+    <div class="hub-main">
+        <nav class="hub-projects" aria-label="Projects">
+            <p class="hub-note" id="hub-harness-note" hidden></p>
+            <ul class="hub-list" id="hub-list"></ul>
+        </nav>
+        <section class="hub-pane" id="hub-pane" aria-live="polite">
+            <div class="hub-empty" id="hub-empty">Pick a project. Each one gets its own board and runs in parallel with the others.</div>
+            <div class="hub-project" id="hub-project" hidden>
+                <div class="hub-project-head">
+                    <h1 class="hub-project-name" id="hub-project-name"></h1>
+                    <span class="hub-project-meta" id="hub-project-meta"></span>
+                    <div class="hub-tabs" role="tablist">
+                        <button class="btn btn-chip" id="tab-board" role="tab" type="button">Board</button>
+                        <button class="btn btn-chip" id="tab-changes" role="tab" type="button">Changes</button>
+                    </div>
+                    <form class="hub-worktree" id="hub-worktree" hidden>
+                        <label class="sr-only" for="hub-worktree-name">New worktree name</label>
+                        <input id="hub-worktree-name" type="text" autocomplete="off" placeholder="new-worktree-name" pattern="[a-z0-9][a-z0-9._\-]{0,59}">
+                        <button class="btn" type="submit">New worktree</button>
+                    </form>
+                </div>
+                <iframe class="hub-board" id="hub-board" title="Spec board"></iframe>
+                <div class="hub-changes" id="hub-changes" hidden>
+                    <aside class="hub-change-list">
+                        <form class="hub-request" id="hub-request" hidden>
+                            <label for="hub-request-text">New request</label>
+                            <textarea id="hub-request-text" rows="3" placeholder="What should change, and why?"></textarea>
+                            <button class="btn btn-primary" type="submit">Route it</button>
+                        </form>
+                        <ul id="hub-change-items"></ul>
+                    </aside>
+                    <article class="hub-change">
+                        <div class="hub-change-head">
+                            <div class="hub-doc-tabs" id="hub-doc-tabs"></div>
+                            <div class="hub-actions" id="hub-actions"></div>
+                        </div>
+                        <div class="hub-doc" id="hub-doc"></div>
+                    </article>
+                    <section class="run-log hub-log" aria-label="Run log">
+                        <div class="run-log-head">
+                            <strong>Run log</strong>
+                            <span class="run-log-status" id="hub-log-status" role="status"></span>
+                            <button class="btn btn-quiet" id="hub-log-stop" type="button" hidden>Stop</button>
+                        </div>
+                        <pre class="run-log-body" id="hub-log" tabindex="0"></pre>
+                        <form class="run-log-reply" id="hub-reply" hidden>
+                            <label class="sr-only" for="hub-reply-text">Reply to the last run</label>
+                            <input class="run-log-reply-text" id="hub-reply-text" type="text" autocomplete="off" placeholder="Answer the last run's question to continue it">
+                            <button class="btn" type="submit">Reply</button>
+                        </form>
+                    </section>
+                </div>
+            </div>
+        </section>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

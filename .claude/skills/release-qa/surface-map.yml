@@ -7,6 +7,7 @@ checks:
   # auto: Bash only, runs before any desktop time.
   jest: { kind: auto, run: "npm test" }
   canvas-tests: { kind: auto, run: "npm run test:canvas" }
+  web-tests: { kind: auto, run: "npm run test:web && npm run typecheck -w speckit-companion-web" }
   mod-tests: { kind: auto, run: "npm run test:mod && claude plugin validate --strict ./apps/claude-mod" }
   clips-check: { kind: auto, run: "npm run clips:check", pass: "0 broken" }
   docs-build: { kind: auto, run: "cd apps/website && npm run build && npx astro check" }
@@ -58,6 +59,10 @@ surfaces:
   - name: Copilot canvas
     paths: ["apps/copilot-canvas/**", ".github/extensions/**"]
     checks: [canvas-tests, canvas-open, canvas-new-spec]
+
+  - name: Web app
+    paths: ["apps/web/**", "apps/copilot-canvas/com.github.copilot/extensions/speckit-companion/**"]
+    checks: [web-tests]
 
   - name: Claude Code mod
     paths: ["apps/claude-mod/**", ".claude-plugin/**", "apps/copilot-canvas/com.github.copilot/extensions/speckit-companion/spec-rules.mjs"]
