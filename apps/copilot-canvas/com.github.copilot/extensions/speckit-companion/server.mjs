@@ -25,6 +25,7 @@ const ASSETS = {
 };
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'";
 const BODY_LIMIT = 16 * 1024;
+const OUTPUT_LIMIT = 256 * 1024;
 const DEBOUNCE_MS = 200;
 const QUIET_MS = 120000;
 const CEILING_MS = 2 * 60 * 60 * 1000;
@@ -58,9 +59,10 @@ function tokenMatches(given, expected) {
 /**
  * Start the board server for a workspace.
  * `send(prompt)` puts a prompt into the agent chat; it resolves to false when there is no session (dev mode).
+ * `agent` ({ name }) marks a host that runs prompts itself, such as a local CLI: the page says its name, hides the chat-only controls and shows a run log fed by `output`; `stop` lets the page cancel its runs, `reply(text)` continue the last one.
  * `checkoutWriter` (null for none) is the context writer outside the workspace; `quietMs`, `ceilingMs` and the clock `now` bound a sent step with no word from the session.
  */
-export async function createSpecServer({ root, workingDirectory = root, manual = false, bound = null, coordinatedSessions = [], saveCoordinatedSessions, discoverChildren, childPollMs = 0, specDirs, saveRoot, clearRoot, browseFolder = pickFolder, send = async () => false, log = () => {}, checkoutWriter, quietMs = QUIET_MS, ceilingMs = CEILING_MS, now = Date.now }) {
+export async function createSpecServer({ root, workingDirectory = root, manual = false, bound = null, coordinatedSessions = [], saveCoordinatedSessions, discoverChildren, childPollMs = 0, specDirs, saveRoot, clearRoot, browseFolder = pickFolder, send = async () => false, log = () => {}, agent = null, stop = null, reply = null, checkoutWriter, quietMs = QUIET_MS, ceilingMs = CEILING_MS, now = Date.now }) {
     const canonical = directory => {
         try {
             return realpathSync(directory);
@@ -99,7 +101,10 @@ export async function createSpecServer({ root, workingDirectory = root, manual =
         origin: null,
         rootRevision: 0,
         browsing: false,
+        output: '',
+        agentRun: null,
     };
+    const agentInfo = agent ? { name: agent.name, kind: 'cli', canStop: Boolean(stop), canReply: Boolean(reply) } : { name: 'Copilot', kind: 'chat', canStop: false, canReply: false };
 
     const commandSet = () => detectCommandSet(state.root);
 
@@ -125,7 +130,7 @@ export async function createSpecServer({ root, workingDirectory = root, manual =
     function snapshot() {
         const again = recheckCli(state.cli);
         if (again) void again.then((cli) => { state.cli = cli; if (!state.closed) rescan({ asked: false }); });
-        return { ...state.snapshot, rootSource: state.bound ? 'bound' : state.manual ? 'selected' : state.root === state.workingDirectory ? 'session' : 'child', boundSession: state.bound, coordinatedSessions: state.coordinatedSessions, children: state.children, childNote: state.childNote, specs: state.snapshot.specs.map(present), selected: state.selected, commandSet: commandSet(), commands: availableCommands(commandSet()), specify: specifyChoices(state.root), constitution: readConstitution(state.root), health: projectHealth(state.root, state.cli) };
+        return { ...state.snapshot, rootSource: state.bound ? 'bound' : state.manual ? 'selected' : state.root === state.workingDirectory ? 'session' : 'child', boundSession: state.bound, coordinatedSessions: state.coordinatedSessions, children: state.children, childNote: state.childNote, specs: state.snapshot.specs.map(present), selected: state.selected, commandSet: commandSet(), commands: availableCommands(commandSet()), specify: specifyChoices(state.root), constitution: readConstitution(state.root), health: projectHealth(state.root, state.cli), agent: agentInfo };
     }
 
     /** The step's document as it is on disk right now, so a later look can tell whether the run touched it. */
@@ -604,8 +609,16 @@ export async function createSpecServer({ root, workingDirectory = root, manual =
             return;
         }
 
+        if (req.method === 'GET' && pathname === '/api/output') return sendJson(res, 200, { output: state.output, running: state.agentRun });
+
         if (req.method === 'POST') {
             const body = await readJson(req);
+            if (pathname === '/api/stop') return sendJson(res, 200, { stopped: stop ? Boolean(await stop()) : false });
+            if (pathname === '/api/reply') {
+                const text = typeof body.text === 'string' ? body.text.trim() : '';
+                if (!text) throw new Error('Write a reply first.');
+                return sendJson(res, 200, { sent: reply ? Boolean(await reply(text)) : false });
+            }
             if (pathname === '/api/root') {
                 const next = selectRoot(body.root);
                 return sendJson(res, 200, { root: next.root, count: next.specs.length });
@@ -714,6 +727,16 @@ export async function createSpecServer({ root, workingDirectory = root, manual =
         specify,
         settle,
         began,
+        /** A CLI host's run output, appended to the page's run log. */
+        output(chunk) {
+            state.output = (state.output + chunk).slice(-OUTPUT_LIMIT);
+            emit('output', { chunk });
+        },
+        /** What the CLI host is running now (a short label), or null when it is idle. */
+        agentStatus(running) {
+            state.agentRun = running ?? null;
+            emit('agent', { running: state.agentRun });
+        },
         detail: (query) => {
             const detail = readSpecDetail(state.root, requireSpec(query).id, { html: false });
             return { ...detail, spec: present(detail.spec) };

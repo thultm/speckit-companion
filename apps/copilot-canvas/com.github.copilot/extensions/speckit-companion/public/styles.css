@@ -502,3 +502,14 @@ button { font: inherit; color: inherit; }
 #project-health summary { cursor: pointer; color: var(--text-primary); }
 #project-health ul { margin: 6px 0 0; padding: 0; list-style: none; }
 #project-health .health-fix { opacity: 0.8; }
+
+/* ---------- run log (CLI hosts only) ---------- */
+
+.run-log { flex: none; display: flex; flex-direction: column; border-top: 1px solid var(--border); background: var(--bg-secondary); }
+.run-log-head { display: flex; align-items: center; gap: 8px; padding: 4px 12px; min-width: 0; }
+.run-log-toggle { font-weight: 600; }
+.run-log-status { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 12px; }
+.run-log[data-running="true"] .run-log-status { color: var(--text-body); }
+.run-log-reply { display: flex; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--border); }
+.run-log-reply-text { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-inset); color: var(--text-body); font: inherit; }
+.run-log-body { height: min(30vh, 260px); margin: 0; padding: 8px 12px; overflow: auto; border-top: 1px solid var(--border); background: var(--bg-inset); color: var(--text-body); font: 12px/1.45 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }

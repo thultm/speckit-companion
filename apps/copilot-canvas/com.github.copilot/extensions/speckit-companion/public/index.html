@@ -24,9 +24,11 @@
     </header>
 
     <form class="new-spec" id="repository-form">
-        <label for="coordinated-session">Coordinated session</label>
-        <select class="search" id="coordinated-session" aria-describedby="coordinated-session-hint"></select>
-        <p id="coordinated-session-hint" role="status"></p>
+        <div class="coordinated" id="coordinated-box">
+            <label for="coordinated-session">Coordinated session</label>
+            <select class="search" id="coordinated-session" aria-describedby="coordinated-session-hint"></select>
+            <p id="coordinated-session-hint" role="status"></p>
+        </div>
         <label for="repository-root">Repository directory</label>
         <div class="new-spec-row">
             <input class="search" id="repository-root" type="text" placeholder="/absolute/path/to/repository" required>
@@ -74,6 +76,21 @@
             </div>
         </main>
     </div>
+
+    <section class="run-log" id="run-log" aria-label="Run log" hidden>
+        <div class="run-log-head">
+            <button class="btn btn-quiet run-log-toggle" id="run-log-toggle" type="button" aria-expanded="true" aria-controls="run-log-body">Run log</button>
+            <span class="run-log-status" id="run-log-status" role="status"></span>
+            <button class="btn btn-quiet" id="run-log-stop" type="button" hidden>Stop</button>
+            <button class="btn btn-quiet" id="run-log-clear" type="button">Clear</button>
+        </div>
+        <pre class="run-log-body" id="run-log-body" tabindex="0"></pre>
+        <form class="run-log-reply" id="run-log-reply" hidden>
+            <label class="sr-only" for="run-log-reply-text">Reply to the last run</label>
+            <input class="run-log-reply-text" id="run-log-reply-text" type="text" autocomplete="off" placeholder="Answer the last run's question to continue it">
+            <button class="btn" id="run-log-reply-send" type="submit">Reply</button>
+        </form>
+    </section>
 
     <div class="toast" id="toast">
         <div class="toast-row">

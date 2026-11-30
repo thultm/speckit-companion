@@ -1083,3 +1083,38 @@ describe('what a file event sends to the page', () => {
         }
     });
 });
+
+describe('a CLI host', () => {
+    it('names itself, keeps the run log and stops runs; the Copilot host keeps its chat defaults', async () => {
+        const root = mkdtempSync(join(tmpdir(), 'canvas-cli-host-'));
+        mkdirSync(join(root, 'specs'));
+        let stops = 0;
+        const replies = [];
+        const cli = await createSpecServer({ root, agent: { name: 'Claude Code' }, stop: async () => { stops += 1; return true; }, reply: async (text) => { replies.push(text); return true; } });
+        const chat = await createSpecServer({ root, send: async () => true });
+        const auth = (board) => ({ 'x-speckit-token': board.token });
+        try {
+            assert.deepEqual(JSON.parse((await call(cli, '/api/snapshot', { headers: auth(cli) })).body).agent, { name: 'Claude Code', kind: 'cli', canStop: true, canReply: true });
+            assert.deepEqual(JSON.parse((await call(chat, '/api/snapshot', { headers: auth(chat) })).body).agent, { name: 'Copilot', kind: 'chat', canStop: false, canReply: false });
+
+            assert.deepEqual(JSON.parse((await call(cli, '/api/reply', { method: 'POST', headers: auth(cli), body: { text: '  use Postgres ' } })).body), { sent: true });
+            assert.deepEqual(replies, ['use Postgres']);
+            assert.equal((await call(cli, '/api/reply', { method: 'POST', headers: auth(cli), body: { text: ' ' } })).status, 400);
+            assert.deepEqual(JSON.parse((await call(chat, '/api/reply', { method: 'POST', headers: auth(chat), body: { text: 'x' } })).body), { sent: false });
+
+            cli.agentStatus('/speckit-plan specs/001');
+            cli.output('first ');
+            cli.output('second\n');
+            assert.deepEqual(JSON.parse((await call(cli, '/api/output', { headers: auth(cli) })).body), { output: 'first second\n', running: '/speckit-plan specs/001' });
+            assert.equal((await call(cli, '/api/output')).status, 403);
+
+            assert.deepEqual(JSON.parse((await call(cli, '/api/stop', { method: 'POST', headers: auth(cli), body: {} })).body), { stopped: true });
+            assert.equal(stops, 1);
+            assert.deepEqual(JSON.parse((await call(chat, '/api/stop', { method: 'POST', headers: auth(chat), body: {} })).body), { stopped: false });
+        } finally {
+            await cli.close();
+            await chat.close();
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+});
